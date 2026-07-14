@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To Be Quiz - Present Simple</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#4facfe,#00f2fe);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.container{
+    background:white;
+    width:100%;
+    max-width:800px;
+    border-radius:20px;
+    padding:25px;
+    box-shadow:0 10px 25px rgba(0,0,0,.25);
+}
+
+h1{
+    text-align:center;
+    color:#1565c0;
+    margin-bottom:15px;
+}
+
+.info{
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:15px;
+    font-weight:bold;
+}
+
+.progress{
+    width:100%;
+    height:15px;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+    margin-bottom:20px;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:#4caf50;
+    transition:.4s;
+}
+
+.question{
+    font-size:1.5em;
+    text-align:center;
+    margin:25px 0;
+    color:#333;
+}
+
+.options{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+    gap:15px;
+}
+
+button.option{
+    padding:15px;
+    border:none;
+    border-radius:12px;
+    background:#1976d2;
+    color:white;
+    font-size:1.1em;
+    cursor:pointer;
+    transition:.3s;
+}
+
+button.option:hover{
+    background:#0d47a1;
+}
+
+button:disabled{
+    cursor:not-allowed;
+    opacity:.8;
+}
+
+.feedback{
+    margin-top:20px;
+    text-align:center;
+    font-size:1.1em;
+    min-height:60px;
+    font-weight:bold;
+}
+
+.correct{
+    color:green;
+}
+
+.incorrect{
+    color:#d50000;
+}
+
+#nextBtn{
+    display:none;
+    margin:20px auto 0;
+    padding:12px 30px;
+    border:none;
+    border-radius:10px;
+    background:#43a047;
+    color:white;
+    font-size:1em;
+    cursor:pointer;
+}
+
+#result{
+    display:none;
+    text-align:center;
+}
+
+#result h2{
+    color:#1565c0;
+    margin-bottom:15px;
+}
+
+#restart{
+    margin-top:20px;
+    padding:12px 25px;
+    border:none;
+    border-radius:10px;
+    background:#1565c0;
+    color:white;
+    cursor:pointer;
+    font-size:1em;
+}
+
+.timer{
+    color:#d50000;
+}
+
+@media(max-width:600px){
+.question{
+font-size:1.2em;
+}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Present Simple - Verb "To Be"</h1>
+
+<div id="quiz">
+
+<div class="info">
+<div>Question: <span id="qNumber"></span>/10</div>
+<div>Score: <span id="score">0</span></div>
+<div class="timer">⏰ Time: <span id="time">15</span>s</div>
+</div>
+
+<div class="progress">
+<div class="progress-bar" id="bar"></div>
+</div>
+
+<div class="question" id="question"></div>
+
+<div class="options" id="options"></div>
+
+<div class="feedback" id="feedback"></div>
+
+<button id="nextBtn">Next Question</button>
+
+</div>
+
+<div id="result">
+<h2>Quiz Finished!</h2>
+<h3 id="finalScore"></h3>
+<h3 id="level"></h3>
+<p id="message"></p>
+
+<button id="restart">Play Again</button>
+
+</div>
+
+</div>
+
+<script>
+
+const questions=[
+{
+text:"I ___ a student.",
+answer:"am"
+},
+{
+text:"She ___ my teacher.",
+answer:"is"
+},
+{
+text:"They ___ happy today.",
+answer:"are"
+},
+{
+text:"He ___ from Mexico.",
+answer:"is"
+},
+{
+text:"We ___ classmates.",
+answer:"are"
+},
+{
+text:"You ___ very friendly.",
+answer:"are"
+},
+{
+text:"It ___ a big dog.",
+answer:"is"
+},
+{
+text:"My parents ___ at home.",
+answer:"are"
+},
+{
+text:"The book ___ on the table.",
+answer:"is"
+},
+{
+text:"I ___ ready for class.",
+answer:"am"
+}
+];
+
+const options=["am","is","are"];
+
+let current=0;
+let score=0;
+let time=15;
+let timer;
+
+const question=document.getElementById("question");
+const optionsDiv=document.getElementById("options");
+const feedback=document.getElementById("feedback");
+const nextBtn=document.getElementById("nextBtn");
+const qNumber=document.getElementById("qNumber");
+const scoreText=document.getElementById("score");
+const bar=document.getElementById("bar");
+const timeText=document.getElementById("time");
+
+function loadQuestion(){
+
+clearInterval(timer);
+
+feedback.innerHTML="";
+nextBtn.style.display="none";
+
+qNumber.textContent=current+1;
+bar.style.width=((current)/questions.length)*100+"%";
+
+question.textContent=questions[current].text;
+
+optionsDiv.innerHTML="";
+
+options.forEach(option=>{
+
+let btn=document.createElement("button");
+btn.className="option";
+btn.textContent=option;
+
+btn.onclick=()=>checkAnswer(option);
+
+optionsDiv.appendChild(btn);
+
+});
+
+time=15;
+timeText.textContent=time;
+
+timer=setInterval(()=>{
+
+time--;
+timeText.textContent=time;
+
+if(time===0){
+
+clearInterval(timer);
+timeOut();
+
+}
+
+},1000);
+
+}
+
+function checkAnswer(selected){
+
+clearInterval(timer);
+
+const buttons=document.querySelectorAll(".option");
+buttons.forEach(b=>b.disabled=true);
+
+const correct=questions[current].answer;
+
+if(selected===correct){
+
+score++;
+scoreText.textContent=score;
+
+feedback.innerHTML=`<div class='correct'>✅ Correct! "<b>${correct}</b>" is correct because it matches the subject.</div>`;
+
+}else{
+
+feedback.innerHTML=`<div class='incorrect'>❌ Incorrect. The correct answer is "<b>${correct}</b>". Each subject uses a specific form of the verb <i>to be</i>.</div>`;
+
+}
+
+nextBtn.style.display="block";
+
+}
+
+function timeOut(){
+
+const buttons=document.querySelectorAll(".option");
+buttons.forEach(b=>b.disabled=true);
+
+feedback.innerHTML=`<div class='incorrect'>⏰ Time's up! The correct answer was "<b>${questions[current].answer}</b>".</div>`;
+
+nextBtn.style.display="block";
+
+}
+
+nextBtn.onclick=()=>{
+
+current++;
+
+if(current<questions.length){
+
+loadQuestion();
+
+}else{
+
+finishQuiz();
+
+}
+
+}
+
+function finishQuiz(){
+
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+
+bar.style.width="100%";
+
+let percent=(score/questions.length)*100;
+
+let level="";
+let message="";
+
+if(percent<50){
+
+level="🟠 Level: INITIAL";
+message="Keep practicing the verb 'to be'. Review the subjects and their correct form.";
+
+}else if(percent<70){
+
+level="🟡 Level: IN DEVELOPMENT";
+message="Good effort! You know some forms of the verb 'to be', but you need more practice.";
+
+}else if(percent<90){
+
+level="🟢 Level: COMPETENT";
+message="Very good! You correctly use the verb 'to be' in most sentences.";
+
+}else{
+
+level="🏆 Level: OUTSTANDING";
+message="Excellent! You have mastered the present simple forms of the verb 'to be'.";
+
+}
+
+document.getElementById("finalScore").textContent=`Final Score: ${score} / ${questions.length}`;
+document.getElementById("level").textContent=level;
+document.getElementById("message").textContent=message;
+
+}
+
+document.getElementById("restart").onclick=()=>{
+
+current=0;
+score=0;
+scoreText.textContent=0;
+
+document.getElementById("quiz").style.display="block";
+document.getElementById("result").style.display="none";
+
+loadQuestion();
+
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
